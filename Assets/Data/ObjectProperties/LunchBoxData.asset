@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObjectPropertyData
   objectId: lunch_box
   displayName: Lunch Box
-  prefab: {fileID: 0}
+  prefab: {fileID: 1873059727684732210, guid: 23ffecfa83317e74e8eee6a7bd6b01ae, type: 3}
   shape: 2
   material: 1
