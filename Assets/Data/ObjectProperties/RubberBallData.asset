@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObjectPropertyData
   objectId: rubber_ball
   displayName: Rubber Ball
-  prefab: {fileID: 0}
+  prefab: {fileID: 1917162781868080687, guid: 260b003042ec8434f9bfb13b328d519e, type: 3}
   shape: 1
   material: 0

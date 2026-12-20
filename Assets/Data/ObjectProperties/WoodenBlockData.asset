@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObjectPropertyData
   objectId: wooden_block
   displayName: Wooden Block
-  prefab: {fileID: 0}
+  prefab: {fileID: 3308085549784194858, guid: 839ed1d023634c442b6515b21ae2d432, type: 3}
   shape: 2
   material: 3
