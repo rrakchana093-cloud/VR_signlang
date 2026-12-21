@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37d754e730f37cc4db59e8ffaafcf4b3, type: 3}
+  m_Name: RubberBallData
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectPropertyData
+  objectId: rubber_ball
+  displayName: Rubber Ball
+  prefab: {fileID: 1917162781868080687, guid: 260b003042ec8434f9bfb13b328d519e, type: 3}
+  shape: 1
+  material: 0
