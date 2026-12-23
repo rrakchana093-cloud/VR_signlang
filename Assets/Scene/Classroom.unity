@@ -3936,6 +3936,8 @@ GameObject:
   - component: {fileID: 905133664}
   - component: {fileID: 905133663}
   - component: {fileID: 905133662}
+  - component: {fileID: 905133667}
+  - component: {fileID: 905133666}
   m_Layer: 0
   m_Name: CubeContainer
   m_TagString: Untagged
@@ -4036,6 +4038,34 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &905133666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 905133661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe75661b2a72d55499e7e45c54f02a40, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectDropChecker
+  classificationZone: {fileID: 905133667}
+--- !u!114 &905133667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 905133661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4c584fe40831c4098a2f4de15f47e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClassificationZone
+  propertyToCheck: 0
+  acceptedShape: 2
+  acceptedMaterial: 0
 --- !u!1 &905176115
 GameObject:
   m_ObjectHideFlags: 0
@@ -7065,6 +7095,8 @@ GameObject:
   - component: {fileID: 1840119669}
   - component: {fileID: 1840119668}
   - component: {fileID: 1840119667}
+  - component: {fileID: 1840119672}
+  - component: {fileID: 1840119671}
   m_Layer: 0
   m_Name: RoundContainer
   m_TagString: Untagged
@@ -7167,6 +7199,34 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1840119671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840119666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe75661b2a72d55499e7e45c54f02a40, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectDropChecker
+  classificationZone: {fileID: 1840119672}
+--- !u!114 &1840119672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840119666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4c584fe40831c4098a2f4de15f47e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClassificationZone
+  propertyToCheck: 0
+  acceptedShape: 1
+  acceptedMaterial: 0
 --- !u!1 &1853240381
 GameObject:
   m_ObjectHideFlags: 0
