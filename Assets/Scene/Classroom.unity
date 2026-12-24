@@ -5285,6 +5285,7 @@ GameObject:
   - component: {fileID: 979795715}
   - component: {fileID: 979795720}
   - component: {fileID: 979795719}
+  - component: {fileID: 979795721}
   m_Layer: 0
   m_Name: NON_RoundZone
   m_TagString: Untagged
@@ -5307,7 +5308,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -5542,6 +5543,21 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &979795721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 979795714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4c584fe40831c4098a2f4de15f47e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClassificationZone
+  propertyToCheck: 0
+  acceptedShape: 2
+  acceptedMaterial: 0
 --- !u!1 &1111982459
 GameObject:
   m_ObjectHideFlags: 0
@@ -7251,6 +7267,7 @@ GameObject:
   - component: {fileID: 1606595403}
   - component: {fileID: 1606595408}
   - component: {fileID: 1606595407}
+  - component: {fileID: 1606595409}
   m_Layer: 0
   m_Name: RoundZone_Visual
   m_TagString: Untagged
@@ -7273,7 +7290,7 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
@@ -7511,6 +7528,21 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &1606595409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1606595402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4c584fe40831c4098a2f4de15f47e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClassificationZone
+  propertyToCheck: 0
+  acceptedShape: 1
+  acceptedMaterial: 0
 --- !u!1 &1623240339
 GameObject:
   m_ObjectHideFlags: 0
