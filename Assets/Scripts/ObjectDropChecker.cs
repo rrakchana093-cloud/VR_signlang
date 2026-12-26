@@ -7,22 +7,45 @@ public class ObjectDropChecker : MonoBehaviour
 {
     [Header("Classification Zone")]
     public ClassificationZone classificationZone;
+    public BoxCollider triggerCollider;
 
     [Header("Controllers")]
     public FeedbackController feedbackController;
     public ClassificationPropertyController propertyController;
     public LessonFlowController lessonFlowController;
 
-    [Header("Detection Settings")]
+    [Header("Placement Validation Settings")]
+    [Min(0.01f)]
+    public float maxLinearSpeed = 0.10f;
+
+    [Min(0.01f)]
+    public float maxAngularSpeed = 0.25f;
+
+    [Min(0.05f)]
+    public float requiredSettleTime = 0.35f;
+
     [Min(0.05f)]
     public float recheckCooldown = 0.35f;
 
     private readonly Dictionary<ClassifiableObject, int> colliderCounts = new Dictionary<ClassifiableObject, int>();
     private readonly Dictionary<ClassifiableObject, bool> evaluatedWhileInside = new Dictionary<ClassifiableObject, bool>();
+    private readonly Dictionary<ClassifiableObject, float> settleTimers = new Dictionary<ClassifiableObject, float>();
+    private readonly Dictionary<ClassifiableObject, float> outsideSettleTimers = new Dictionary<ClassifiableObject, float>();
+    private readonly Dictionary<ClassifiableObject, bool> incompleteShownWhileInside = new Dictionary<ClassifiableObject, bool>();
     private readonly Dictionary<ClassifiableObject, float> lastEvaluationTime = new Dictionary<ClassifiableObject, float>();
     private readonly HashSet<ClassifiableObject> subscribedObjects = new HashSet<ClassifiableObject>();
+    private readonly List<ClassifiableObject> candidateBuffer = new List<ClassifiableObject>();
+    private readonly List<ClassifiableObject> staleBuffer = new List<ClassifiableObject>();
 
     private bool isSuppressingChecks;
+
+    private void Awake()
+    {
+        if (triggerCollider == null)
+        {
+            triggerCollider = GetComponent<BoxCollider>();
+        }
+    }
 
     private void OnDisable()
     {
@@ -47,7 +70,12 @@ public class ObjectDropChecker : MonoBehaviour
         subscribedObjects.Clear();
         colliderCounts.Clear();
         evaluatedWhileInside.Clear();
+        settleTimers.Clear();
+        outsideSettleTimers.Clear();
+        incompleteShownWhileInside.Clear();
         lastEvaluationTime.Clear();
+        candidateBuffer.Clear();
+        staleBuffer.Clear();
 
         isSuppressingChecks = false;
     }
@@ -74,14 +102,10 @@ public class ObjectDropChecker : MonoBehaviour
 
         colliderCounts[classifiableObject] = 1;
         evaluatedWhileInside[classifiableObject] = false;
+        settleTimers[classifiableObject] = 0f;
+        outsideSettleTimers[classifiableObject] = 0f;
+        incompleteShownWhileInside[classifiableObject] = false;
         SubscribeToObject(classifiableObject);
-
-        // Only evaluate immediately on entry if the object is already released (dropped/tossed into bin).
-        // If the learner is still holding it while passing through, wait for selectExited.
-        if (!classifiableObject.IsCurrentlyGrabbed)
-        {
-            TryEvaluateObjectInside(classifiableObject);
-        }
     }
 
     private void OnTriggerExit(Collider other)
@@ -110,9 +134,163 @@ public class ObjectDropChecker : MonoBehaviour
             return;
         }
 
-        colliderCounts.Remove(classifiableObject);
-        evaluatedWhileInside.Remove(classifiableObject);
-        UnsubscribeFromObject(classifiableObject);
+        RemoveTrackedObject(classifiableObject);
+    }
+
+    private void FixedUpdate()
+    {
+        if (isSuppressingChecks || colliderCounts.Count == 0 || !CanScoreNow())
+        {
+            return;
+        }
+
+        if (triggerCollider == null)
+        {
+            triggerCollider = GetComponent<BoxCollider>();
+            if (triggerCollider == null)
+            {
+                return;
+            }
+        }
+
+        candidateBuffer.Clear();
+        staleBuffer.Clear();
+        foreach (ClassifiableObject key in colliderCounts.Keys)
+        {
+            candidateBuffer.Add(key);
+        }
+
+        foreach (ClassifiableObject obj in candidateBuffer)
+        {
+            if (obj == null || !obj.gameObject.activeInHierarchy)
+            {
+                staleBuffer.Add(obj);
+                continue;
+            }
+
+            // Do not re-trigger an object already placed correctly until the learner re-grabs it or replays.
+            if (obj.IsPlacedCorrectly)
+            {
+                settleTimers[obj] = 0f;
+                outsideSettleTimers[obj] = 0f;
+                continue;
+            }
+
+            bool alreadyEvaluated;
+            if (evaluatedWhileInside.TryGetValue(obj, out alreadyEvaluated) && alreadyEvaluated)
+            {
+                continue;
+            }
+
+            if (!obj.IsValidForProperty(classificationZone.propertyToCheck))
+            {
+                continue;
+            }
+
+            // Condition (a): Must be released (not currently selected by an XR interactor).
+            if (obj.IsCurrentlyGrabbed)
+            {
+                settleTimers[obj] = 0f;
+                outsideSettleTimers[obj] = 0f;
+                continue;
+            }
+
+            // Condition (c): Must be settled (low linear and angular velocity).
+            Rigidbody rb = obj.CachedRigidbody;
+            bool isSettled = rb == null ||
+                             rb.isKinematic ||
+                             (rb.linearVelocity.magnitude <= maxLinearSpeed &&
+                              rb.angularVelocity.magnitude <= maxAngularSpeed);
+
+            if (!isSettled)
+            {
+                settleTimers[obj] = 0f;
+                outsideSettleTimers[obj] = 0f;
+                continue;
+            }
+
+            // Condition (b): Object collider center must be strictly inside the DropTrigger's local BoxCollider bounds.
+            if (!IsObjectCenterInsideTrigger(obj))
+            {
+                settleTimers[obj] = 0f;
+
+                if (feedbackController != null && feedbackController.incompleteMessage != null)
+                {
+                    bool alreadyPrompted;
+                    if (!incompleteShownWhileInside.TryGetValue(obj, out alreadyPrompted) || !alreadyPrompted)
+                    {
+                        float outTimer = 0f;
+                        outsideSettleTimers.TryGetValue(obj, out outTimer);
+                        outTimer += Time.fixedDeltaTime;
+                        outsideSettleTimers[obj] = outTimer;
+
+                        if (outTimer >= requiredSettleTime)
+                        {
+                            incompleteShownWhileInside[obj] = true;
+                            feedbackController.ShowIncomplete();
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // All conditions met: accumulate settle dwell timer.
+            outsideSettleTimers[obj] = 0f;
+            float timer = 0f;
+            settleTimers.TryGetValue(obj, out timer);
+            timer += Time.fixedDeltaTime;
+            settleTimers[obj] = timer;
+
+            if (timer >= requiredSettleTime)
+            {
+                TryEvaluateObjectInside(obj);
+            }
+        }
+
+        for (int i = 0; i < staleBuffer.Count; i++)
+        {
+            RemoveTrackedObject(staleBuffer[i]);
+        }
+    }
+
+    public bool IsObjectCenterInsideTrigger(ClassifiableObject obj)
+    {
+        if (obj == null || triggerCollider == null)
+        {
+            return false;
+        }
+
+        Vector3 worldCenter;
+        Bounds solidBounds;
+        if (obj.TryGetSolidBounds(out solidBounds))
+        {
+            worldCenter = solidBounds.center;
+        }
+        else
+        {
+            worldCenter = obj.transform.position;
+        }
+
+        Vector3 localCenter = triggerCollider.transform.InverseTransformPoint(worldCenter) - triggerCollider.center;
+        Vector3 halfSize = triggerCollider.size * 0.5f;
+
+        return Mathf.Abs(localCenter.x) < halfSize.x &&
+               Mathf.Abs(localCenter.y) < halfSize.y &&
+               Mathf.Abs(localCenter.z) < halfSize.z;
+    }
+
+    private void RemoveTrackedObject(ClassifiableObject obj)
+    {
+        if (obj != null)
+        {
+            UnsubscribeFromObject(obj);
+        }
+
+        colliderCounts.Remove(obj);
+        evaluatedWhileInside.Remove(obj);
+        settleTimers.Remove(obj);
+        outsideSettleTimers.Remove(obj);
+        incompleteShownWhileInside.Remove(obj);
     }
 
     private void SubscribeToObject(ClassifiableObject obj)
@@ -156,10 +334,24 @@ public class ObjectDropChecker : MonoBehaviour
         }
 
         ClassifiableObject obj = args.interactableObject.transform.GetComponentInParent<ClassifiableObject>();
-        if (obj != null && colliderCounts.ContainsKey(obj))
+        if (obj == null)
         {
-            // Allow re-scoring when the learner picks up and releases an object again.
+            return;
+        }
+
+        obj.ClearPlacedState();
+
+        if (feedbackController != null)
+        {
+            feedbackController.ClearIncomplete();
+        }
+
+        if (colliderCounts.ContainsKey(obj))
+        {
             evaluatedWhileInside[obj] = false;
+            settleTimers[obj] = 0f;
+            outsideSettleTimers[obj] = 0f;
+            incompleteShownWhileInside[obj] = false;
         }
     }
 
@@ -171,18 +363,17 @@ public class ObjectDropChecker : MonoBehaviour
         }
 
         ClassifiableObject obj = args.interactableObject.transform.GetComponentInParent<ClassifiableObject>();
-        if (obj == null || !colliderCounts.ContainsKey(obj))
+        if (obj != null && colliderCounts.ContainsKey(obj))
         {
-            return;
+            // Wait for settle conditions in FixedUpdate() rather than scoring on release frame.
+            settleTimers[obj] = 0f;
+            outsideSettleTimers[obj] = 0f;
         }
-
-        // Object was released while inside this container.
-        TryEvaluateObjectInside(obj);
     }
 
     private void TryEvaluateObjectInside(ClassifiableObject obj)
     {
-        if (obj == null || !CanScoreNow())
+        if (obj == null || obj.IsPlacedCorrectly || !CanScoreNow())
         {
             return;
         }
@@ -205,7 +396,16 @@ public class ObjectDropChecker : MonoBehaviour
         }
 
         evaluatedWhileInside[obj] = true;
+        settleTimers[obj] = 0f;
+        outsideSettleTimers[obj] = 0f;
+        incompleteShownWhileInside[obj] = false;
         lastEvaluationTime[obj] = Time.time;
+
+        if (feedbackController != null)
+        {
+            feedbackController.ClearIncomplete();
+        }
+
         EvaluateClassifiableObject(obj);
     }
 
@@ -266,6 +466,7 @@ public class ObjectDropChecker : MonoBehaviour
 
         if (isCorrect)
         {
+            classifiableObject.MarkPlacedCorrectly();
             Debug.Log($"Correct! {classifiableObject.objectData.displayName} placed in {classificationZone.gameObject.name}.");
             if (feedbackController != null)
             {

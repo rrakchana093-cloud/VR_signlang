@@ -16,7 +16,10 @@ public static class Member2SceneSetup
 {
     private const string ScenePath = "Assets/Scenes/MainVRScene.unity";
     private const string DataFolder = "Assets/Data/ObjectProperties";
+    private const string PrefabFolder = "Assets/Data/Prefabs/Objects";
     private const string MaterialFolder = "Assets/Scene/Material";
+    private const string BinPhysicsMaterialPath = "Assets/Scene/Material/BinLowBounce.physicsMaterial";
+    private const int ExpectedSceneObjectCount = 11;
 
     private struct LearningObjectMapping
     {
@@ -37,6 +40,7 @@ public static class Member2SceneSetup
         new LearningObjectMapping("GlassMarble", "GlassMarbleData.asset"),
         new LearningObjectMapping("Ball", "RubberBallData.asset"),
         new LearningObjectMapping("soccer_ball", "FootballData.asset"),
+        new LearningObjectMapping("basketball", "BasketballData.asset"),
         new LearningObjectMapping("Apple", "AppleData.asset"),
         new LearningObjectMapping("Orange", "OrangeData.asset"),
         new LearningObjectMapping("LunchBox", "LunchBoxData.asset"),
@@ -85,8 +89,19 @@ public static class Member2SceneSetup
         correctTextTf.gameObject.SetActive(false);
         tryAgainTextTf.gameObject.SetActive(false);
 
+        Transform incompleteTextTf = FindChildRecursive(feedbackPanelTf, "IncompleteText");
+        if (incompleteTextTf == null)
+        {
+            GameObject incompleteGo = UnityEngine.Object.Instantiate(tryAgainTextTf.gameObject, feedbackPanelTf);
+            incompleteGo.name = "IncompleteText";
+            incompleteTextTf = incompleteGo.transform;
+        }
+        ConfigureFeedbackText(incompleteTextTf.GetComponent<TextMeshProUGUI>(), "Place the object\nfully inside the box!", new Color(0.98f, 0.80f, 0.08f, 1f));
+        incompleteTextTf.gameObject.SetActive(false);
+
         feedbackController.correctMessage = correctTextTf.gameObject;
         feedbackController.tryAgainMessage = tryAgainTextTf.gameObject;
+        feedbackController.incompleteMessage = incompleteTextTf.gameObject;
         feedbackController.displayDuration = 2.5f;
         EditorUtility.SetDirty(feedbackController);
 
@@ -109,10 +124,13 @@ public static class Member2SceneSetup
         ClassificationPropertyController propertyController = GetOrAdd<ClassificationPropertyController>(managerGo);
         LessonFlowController lessonFlowController = GetOrAdd<LessonFlowController>(managerGo);
 
-        // 4. Configure all 10 learning objects (preserving Member 1's 3D meshes & positions).
+        // 4. Ensure BasketballData.asset exists and configure all 11 learning objects (preserving 3D meshes & positions).
+        EnsureBasketballDataAsset();
         List<ClassifiableObject> configuredObjects = ConfigureLearningObjects(envRoot.transform);
+        SyncObjectPrefabs();
 
-        // 5. Prepare clean URP materials for 3D containers.
+        // 5. Prepare clean URP materials and low-bounce physics material for 3D containers.
+        PhysicsMaterial binPhysicsMat = GetOrCreateBinPhysicsMaterial();
         Material roundMat = GetOrCreateMaterial("ShapeRoundZoneMat.mat", new Color(0.145f, 0.388f, 0.922f, 1f), 0f, 0.45f, false);
         Material nonRoundMat = GetOrCreateMaterial("ShapeNonRoundZoneMat.mat", new Color(0.851f, 0.467f, 0.024f, 1f), 0f, 0.45f, false);
         Material glassMat = GetOrCreateMaterial("Glasszone_mat.mat", new Color(0.220f, 0.741f, 0.973f, 0.78f), 0f, 0.85f, true);
@@ -164,6 +182,7 @@ public static class Member2SceneSetup
             0.04f,
             0.03f,
             roundMat,
+            binPhysicsMat,
             "ROUND",
             Color.white,
             ClassificationProperty.Shape,
@@ -181,6 +200,7 @@ public static class Member2SceneSetup
             0.04f,
             0.03f,
             nonRoundMat,
+            binPhysicsMat,
             "NON-ROUND",
             Color.white,
             ClassificationProperty.Shape,
@@ -196,19 +216,19 @@ public static class Member2SceneSetup
         float startX = 0.49f;
         float pitchX = 0.97f;
 
-        BuildContainerZone(glassZone, new Vector3(startX + pitchX * 0, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, glassMat, "GLASS", Color.white,
+        BuildContainerZone(glassZone, new Vector3(startX + pitchX * 0, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, glassMat, binPhysicsMat, "GLASS", Color.white,
             ClassificationProperty.Material, ShapeCategory.None, MaterialCategory.Glass, feedbackController, propertyController, lessonFlowController);
 
-        BuildContainerZone(plasticZone, new Vector3(startX + pitchX * 1, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, plasticMat, "PLASTIC", Color.white,
+        BuildContainerZone(plasticZone, new Vector3(startX + pitchX * 1, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, plasticMat, binPhysicsMat, "PLASTIC", Color.white,
             ClassificationProperty.Material, ShapeCategory.None, MaterialCategory.Plastic, feedbackController, propertyController, lessonFlowController);
 
-        BuildContainerZone(woodZone, new Vector3(startX + pitchX * 2, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, woodMat, "WOOD", Color.white,
+        BuildContainerZone(woodZone, new Vector3(startX + pitchX * 2, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, woodMat, binPhysicsMat, "WOOD", Color.white,
             ClassificationProperty.Material, ShapeCategory.None, MaterialCategory.Wood, feedbackController, propertyController, lessonFlowController);
 
-        BuildContainerZone(metalZone, new Vector3(startX + pitchX * 3, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, metalMat, "METAL", new Color(0.10f, 0.14f, 0.20f, 1f),
+        BuildContainerZone(metalZone, new Vector3(startX + pitchX * 3, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, metalMat, binPhysicsMat, "METAL", new Color(0.10f, 0.14f, 0.20f, 1f),
             ClassificationProperty.Material, ShapeCategory.None, MaterialCategory.Metal, feedbackController, propertyController, lessonFlowController);
 
-        BuildContainerZone(paperZone, new Vector3(startX + pitchX * 4, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, paperMat, "PAPER", new Color(0.12f, 0.16f, 0.23f, 1f),
+        BuildContainerZone(paperZone, new Vector3(startX + pitchX * 4, benchTopY, benchCenterZ), matBinSize, 0.035f, 0.03f, paperMat, binPhysicsMat, "PAPER", new Color(0.12f, 0.16f, 0.23f, 1f),
             ClassificationProperty.Material, ShapeCategory.None, MaterialCategory.Paper, feedbackController, propertyController, lessonFlowController);
 
         // Default active group: Shape active, Material hidden (consistent with initial ShapeActivity).
@@ -274,8 +294,8 @@ public static class Member2SceneSetup
 
         // Check learning objects
         ClassifiableObject[] allClassifiable = UnityEngine.Object.FindObjectsByType<ClassifiableObject>(FindObjectsInactive.Include);
-        Debug.Log($"[VERIFY] ClassifiableObject count in scene: {allClassifiable.Length} (expected 10)");
-        if (allClassifiable.Length != 10) errors++;
+        Debug.Log($"[VERIFY] ClassifiableObject count in scene: {allClassifiable.Length} (expected {ExpectedSceneObjectCount})");
+        if (allClassifiable.Length != ExpectedSceneObjectCount) errors++;
 
         foreach (var m in Mappings)
         {
@@ -285,6 +305,11 @@ public static class Member2SceneSetup
                 Debug.LogError($"[VERIFY] Missing object: {m.SceneObjectName}");
                 errors++;
                 continue;
+            }
+            if (tf is RectTransform)
+            {
+                Debug.LogError($"[VERIFY] {m.SceneObjectName} still uses RectTransform instead of Transform!");
+                errors++;
             }
             ClassifiableObject co = tf.GetComponent<ClassifiableObject>();
             Rigidbody rb = tf.GetComponent<Rigidbody>();
@@ -298,27 +323,39 @@ public static class Member2SceneSetup
             if (grab == null) { Debug.LogError($"[VERIFY] {m.SceneObjectName} missing XRGrabInteractable"); errors++; }
             if (!hasSolidCol) { Debug.LogError($"[VERIFY] {m.SceneObjectName} missing enabled non-trigger Collider"); errors++; }
             if (tf.gameObject.layer != 0) { Debug.LogWarning($"[VERIFY] {m.SceneObjectName} layer is {tf.gameObject.layer}, expected 0"); }
+            if (grab != null && Mathf.Abs(grab.throwVelocityScale - 0.6f) > 0.001f) { Debug.LogError($"[VERIFY] {m.SceneObjectName} throwVelocityScale={grab.throwVelocityScale}, expected 0.6"); errors++; }
+            if (grab != null && grab.movementType != XRBaseInteractable.MovementType.VelocityTracking) { Debug.LogError($"[VERIFY] {m.SceneObjectName} movementType={grab.movementType}, expected VelocityTracking"); errors++; }
+            if ((m.SceneObjectName == "spoon" || m.SceneObjectName == "GlassMarble") && rb != null && rb.collisionDetectionMode != CollisionDetectionMode.ContinuousDynamic)
+            {
+                Debug.LogError($"[VERIFY] {m.SceneObjectName} colDet={rb.collisionDetectionMode}, expected ContinuousDynamic");
+                errors++;
+            }
+            if ((m.SceneObjectName == "soccer_ball" || m.SceneObjectName == "basketball") && tf.GetComponent<SphereCollider>() == null)
+            {
+                Debug.LogError($"[VERIFY] {m.SceneObjectName} expected SphereCollider!");
+                errors++;
+            }
 
-            Debug.Log($"[VERIFY] OBJ '{m.SceneObjectName}' -> data={co?.objectData?.displayName} (Shape={co?.objectData?.shape}, Material={co?.objectData?.material}) layer={tf.gameObject.layer} pos={tf.position} grav={rb?.useGravity} kin={rb?.isKinematic} colDet={rb?.collisionDetectionMode} grabMove={grab?.movementType}");
+            Debug.Log($"[VERIFY] OBJ '{m.SceneObjectName}' -> data={co?.objectData?.displayName} (Shape={co?.objectData?.shape}, Material={co?.objectData?.material}) layer={tf.gameObject.layer} pos={tf.position} grav={rb?.useGravity} kin={rb?.isKinematic} colDet={rb?.collisionDetectionMode} grabMove={grab?.movementType} throwVel={grab?.throwVelocityScale} trType={tf.GetType().Name}");
         }
 
         // Check FeedbackController
         FeedbackController fb = UnityEngine.Object.FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
-        if (fb == null || fb.correctMessage == null || fb.tryAgainMessage == null)
+        if (fb == null || fb.correctMessage == null || fb.tryAgainMessage == null || fb.incompleteMessage == null)
         {
-            Debug.LogError("[VERIFY] FeedbackController or its text references are missing!");
+            Debug.LogError("[VERIFY] FeedbackController or its text references (correct/tryAgain/incomplete) are missing!");
             errors++;
         }
         else
         {
-            if (fb.correctMessage.activeSelf || fb.tryAgainMessage.activeSelf)
+            if (fb.correctMessage.activeSelf || fb.tryAgainMessage.activeSelf || fb.incompleteMessage.activeSelf)
             {
-                Debug.LogError($"[VERIFY] Feedback texts must start hidden! Correct={fb.correctMessage.activeSelf}, TryAgain={fb.tryAgainMessage.activeSelf}");
+                Debug.LogError($"[VERIFY] Feedback texts must start hidden! Correct={fb.correctMessage.activeSelf}, TryAgain={fb.tryAgainMessage.activeSelf}, Incomplete={fb.incompleteMessage.activeSelf}");
                 errors++;
             }
             else
             {
-                Debug.Log("[VERIFY] FeedbackController wired cleanly; both CorrectText and TryAgainText start hidden.");
+                Debug.Log("[VERIFY] FeedbackController wired cleanly; CorrectText, TryAgainText, and IncompleteText all start hidden.");
             }
         }
 
@@ -334,13 +371,34 @@ public static class Member2SceneSetup
             BoxCollider trig = dropTf != null ? dropTf.GetComponent<BoxCollider>() : null;
             ObjectDropChecker checker = dropTf != null ? dropTf.GetComponent<ObjectDropChecker>() : null;
             if (binVisual == null || binVisual.childCount < 5) { Debug.LogError($"[VERIFY] {z.name} missing BinVisual bottom+4 walls"); errors++; }
+            else
+            {
+                foreach (Transform wall in binVisual)
+                {
+                    BoxCollider wc = wall.GetComponent<BoxCollider>();
+                    if (wc == null || wc.isTrigger || wc.sharedMaterial == null)
+                    {
+                        Debug.LogError($"[VERIFY] {z.name}/BinVisual/{wall.name} missing non-trigger BoxCollider or PhysicsMaterial!");
+                        errors++;
+                    }
+                }
+            }
             if (trig == null || !trig.isTrigger) { Debug.LogError($"[VERIFY] {z.name} missing DropTrigger IsTrigger BoxCollider"); errors++; }
-            if (checker == null || checker.classificationZone != z || checker.feedbackController == null || checker.propertyController == null || checker.lessonFlowController == null)
+            else
+            {
+                float trigTop = trig.center.y + trig.size.y * 0.5f;
+                if (dropTf.localPosition != Vector3.zero || trigTop > 0.26f)
+                {
+                    Debug.LogError($"[VERIFY] {z.name}/DropTrigger invalid offset/height: localPos={dropTf.localPosition} center={trig.center} size={trig.size} top={trigTop:F3}");
+                    errors++;
+                }
+            }
+            if (checker == null || checker.classificationZone != z || checker.triggerCollider != trig || checker.feedbackController == null || checker.propertyController == null || checker.lessonFlowController == null)
             {
                 Debug.LogError($"[VERIFY] {z.name} DropTrigger ObjectDropChecker missing references!");
                 errors++;
             }
-            Debug.Log($"[VERIFY] ZONE '{z.name}' prop={z.propertyToCheck} shape={z.acceptedShape} mat={z.acceptedMaterial} pos={z.transform.position} activeInHier={z.gameObject.activeInHierarchy}");
+            Debug.Log($"[VERIFY] ZONE '{z.name}' prop={z.propertyToCheck} shape={z.acceptedShape} mat={z.acceptedMaterial} pos={z.transform.position} trigCenter={trig?.center} trigSize={trig?.size} activeInHier={z.gameObject.activeInHierarchy}");
         }
 
         // Check buttons
@@ -384,6 +442,7 @@ public static class Member2SceneSetup
             { "glass_marble", ShapeCategory.Round },
             { "rubber_ball", ShapeCategory.Round },
             { "football", ShapeCategory.Round },
+            { "basketball", ShapeCategory.Round },
             { "apple", ShapeCategory.Round },
             { "orange", ShapeCategory.Round },
             { "lunch_box", ShapeCategory.NonRound },
@@ -397,6 +456,7 @@ public static class Member2SceneSetup
             { "glass_marble", MaterialCategory.Glass },
             { "rubber_ball", MaterialCategory.None },
             { "football", MaterialCategory.None },
+            { "basketball", MaterialCategory.None },
             { "apple", MaterialCategory.None },
             { "orange", MaterialCategory.None },
             { "lunch_box", MaterialCategory.Plastic },
@@ -427,7 +487,7 @@ public static class Member2SceneSetup
                 }
             }
         }
-        Debug.Log($"[VERIFY] Classification Matrix (10 objects x 7 zones = 70 checks): PASS={matrixPass}, FAIL={matrixFail}");
+        Debug.Log($"[VERIFY] Classification Matrix ({ExpectedSceneObjectCount} objects x {zones.Length} zones = {ExpectedSceneObjectCount * zones.Length} checks): PASS={matrixPass}, FAIL={matrixFail}");
         errors += matrixFail;
 
         // Check XR Origin & Camera intact
@@ -487,13 +547,15 @@ public static class Member2SceneSetup
 
         // 1. Feedback mutual exclusivity
         fbCtrl.ClearFeedback();
-        Assert(!fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf, "Feedback initial hidden");
+        Assert(!fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf && !fbCtrl.incompleteMessage.activeSelf, "Feedback initial hidden");
         fbCtrl.ShowCorrect();
-        Assert(fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf, "Feedback ShowCorrect shows only Correct");
+        Assert(fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf && !fbCtrl.incompleteMessage.activeSelf, "Feedback ShowCorrect shows only Correct");
         fbCtrl.ShowIncorrect();
-        Assert(!fbCtrl.correctMessage.activeSelf && fbCtrl.tryAgainMessage.activeSelf, "Feedback ShowIncorrect shows only TryAgain");
-        fbCtrl.ClearFeedback();
-        Assert(!fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf, "Feedback ClearFeedback hides both");
+        Assert(!fbCtrl.correctMessage.activeSelf && fbCtrl.tryAgainMessage.activeSelf && !fbCtrl.incompleteMessage.activeSelf, "Feedback ShowIncorrect shows only TryAgain");
+        fbCtrl.ShowIncomplete();
+        Assert(!fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf && fbCtrl.incompleteMessage.activeSelf, "Feedback ShowIncomplete shows only Incomplete");
+        fbCtrl.ClearIncomplete();
+        Assert(!fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf && !fbCtrl.incompleteMessage.activeSelf, "Feedback ClearIncomplete hides Incomplete");
 
         // 2. Start -> Activity Switching (Shape -> Material -> Shape)
         flowCtrl.StartActivity();
@@ -502,7 +564,7 @@ public static class Member2SceneSetup
         Assert(propCtrl.shapeZonesGroup.activeSelf && !propCtrl.materialZonesGroup.activeSelf, "Only Shape zones active");
         int activeShapeObjs = 0;
         foreach (var co in propCtrl.classifiableObjects) if (co.gameObject.activeSelf) activeShapeObjs++;
-        Assert(activeShapeObjs == 8, $"Shape active objects = {activeShapeObjs} (expected 8)");
+        Assert(activeShapeObjs == 9, $"Shape active objects = {activeShapeObjs} (expected 9)");
         Assert(!fbCtrl.correctMessage.activeSelf && !fbCtrl.tryAgainMessage.activeSelf, "Feedback cleared on Shape switch");
 
         // Helper to run drop checker by object name & zone name
@@ -514,7 +576,7 @@ public static class Member2SceneSetup
         GameObject GetObj(string objName) => FindChildRecursive(envRoot.transform, objName)?.gameObject;
 
         // Shape activity tests (8 correct, 2 excluded, 2 incorrect)
-        string[] roundObjs = { "GlassMarble", "Ball", "soccer_ball", "Apple", "Orange" };
+        string[] roundObjs = { "GlassMarble", "Ball", "soccer_ball", "basketball", "Apple", "Orange" };
         string[] nonRoundObjs = { "LunchBox", "Wooden_block", "1984_book" };
         foreach (string o in roundObjs)
         {
@@ -663,6 +725,28 @@ public static class Member2SceneSetup
                 throw new Exception($"ObjectPropertyData asset not found at {assetPath}");
             }
 
+            // Convert 3D physics objects accidentally using RectTransform to standard Transform while preserving exact world pose.
+            if (go.transform is RectTransform)
+            {
+                go = ConvertRectTransformToTransform(go);
+                tf = go.transform;
+            }
+
+            // Fix non-uniform child scaling on rv_bucket so it fits cleanly inside PlasticZone (0.75 x 0.83 m).
+            if (go.name == "rv_bucket")
+            {
+                for (int i = 0; i < go.transform.childCount; i++)
+                {
+                    Transform child = go.transform.GetChild(i);
+                    Vector3 cs = child.localScale;
+                    float uniform = Mathf.Min(Mathf.Abs(cs.x), Mathf.Abs(cs.y), Mathf.Abs(cs.z));
+                    if (uniform < 0.01f) uniform = 0.09f;
+                    child.localScale = new Vector3(uniform, uniform, uniform);
+                    EditorUtility.SetDirty(child);
+                    Debug.Log($"[Member2Setup] Normalized rv_bucket child '{child.name}' scale from {cs} to {child.localScale}");
+                }
+            }
+
             // Ensure Layer 0 (Default) so physics/raycasting behaves consistently.
             SetLayerRecursively(go, 0);
 
@@ -672,78 +756,338 @@ public static class Member2SceneSetup
             EditorUtility.SetDirty(classifiable);
             result.Add(classifiable);
 
-            // Ensure at least one enabled non-trigger collider exists.
-            Collider[] existingCols = go.GetComponentsInChildren<Collider>(true);
-            bool hasNonTrigger = false;
-            foreach (Collider c in existingCols)
+            // Fit colliders cleanly using local-space mesh bounds (fixing bloated rotated AABBs and ball shapes).
+            if (go.name == "soccer_ball" || go.name == "basketball")
             {
-                if (c is MeshCollider mc && !mc.convex)
-                {
-                    // Dynamic rigidbodies require convex MeshColliders.
-                    mc.convex = true;
-                    EditorUtility.SetDirty(mc);
-                }
-                if (!c.isTrigger && c.enabled)
-                {
-                    hasNonTrigger = true;
-                }
+                DestroyAllCollidersOnObject(go);
+                AddFittingSphereCollider(go);
             }
-            if (!hasNonTrigger)
+            else if (go.name == "1984_book" || go.name == "rv_bucket")
             {
+                DestroyAllCollidersOnObject(go);
                 AddFittingCollider(go);
             }
+            else
+            {
+                Collider[] existingCols = go.GetComponentsInChildren<Collider>(true);
+                bool hasNonTrigger = false;
+                foreach (Collider c in existingCols)
+                {
+                    if (c is MeshCollider mc && !mc.convex)
+                    {
+                        mc.convex = true;
+                        EditorUtility.SetDirty(mc);
+                    }
+                    if (!c.isTrigger && c.enabled)
+                    {
+                        hasNonTrigger = true;
+                    }
+                }
+                if (!hasNonTrigger)
+                {
+                    AddFittingCollider(go);
+                }
+            }
 
-            // Ensure Rigidbody with reliable settings for grabbing & container collisions.
+            // Ensure Rigidbody with reliable settings for grabbing, settling, and container collisions.
             Rigidbody rb = GetOrAdd<Rigidbody>(go);
             rb.useGravity = true;
             rb.isKinematic = false;
+            rb.linearDamping = 2f;
+            rb.angularDamping = 5f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            rb.collisionDetectionMode = (go.name == "spoon" || go.name == "GlassMarble")
+                ? CollisionDetectionMode.ContinuousDynamic
+                : CollisionDetectionMode.Continuous;
             if (rb.mass <= 0f) rb.mass = 1f;
             EditorUtility.SetDirty(rb);
 
-            // Ensure XRGrabInteractable compatible with Member 1's Default interaction layer.
+            // Ensure XRGrabInteractable compatible with Default interaction layer and tuned throw velocity.
             XRGrabInteractable grab = GetOrAdd<XRGrabInteractable>(go);
             grab.interactionLayers = InteractionLayerMask.GetMask("Default");
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             grab.throwOnDetach = true;
+            grab.throwVelocityScale = 0.6f;
+            grab.throwAngularVelocityScale = 1f;
             grab.forceGravityOnDetach = false;
             grab.useDynamicAttach = true;
             grab.retainTransformParent = true;
             EditorUtility.SetDirty(grab);
 
-            // Lift slightly only if currently intersecting LeftBench top? Keep Member 1's position; just log bounds.
-            Debug.Log($"[Member2Setup] Configured '{go.name}' -> {data.displayName} (Shape={data.shape}, Mat={data.material}) at {go.transform.position}");
+            Debug.Log($"[Member2Setup] Configured '{go.name}' -> {data.displayName} (Shape={data.shape}, Mat={data.material}) at {go.transform.position}, colDet={rb.collisionDetectionMode}, throwVel={grab.throwVelocityScale}");
         }
 
         return result;
     }
 
+    private static bool TryComputeLocalMeshBounds(GameObject root, out Bounds localBounds)
+    {
+        localBounds = default;
+        bool hasBounds = false;
+        Matrix4x4 worldToRootLocal = root.transform.worldToLocalMatrix;
+
+        MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+        foreach (MeshFilter mf in filters)
+        {
+            if (mf == null || mf.sharedMesh == null) continue;
+            Bounds mb = mf.sharedMesh.bounds;
+            Vector3 c = mb.center;
+            Vector3 e = mb.extents;
+            Transform t = mf.transform;
+
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sy = -1; sy <= 1; sy += 2)
+                {
+                    for (int sz = -1; sz <= 1; sz += 2)
+                    {
+                        Vector3 localCorner = new Vector3(c.x + e.x * sx, c.y + e.y * sy, c.z + e.z * sz);
+                        Vector3 worldCorner = t.TransformPoint(localCorner);
+                        Vector3 rootLocalCorner = worldToRootLocal.MultiplyPoint3x4(worldCorner);
+                        if (!hasBounds)
+                        {
+                            localBounds = new Bounds(rootLocalCorner, Vector3.zero);
+                            hasBounds = true;
+                        }
+                        else
+                        {
+                            localBounds.Encapsulate(rootLocalCorner);
+                        }
+                    }
+                }
+            }
+        }
+
+        return hasBounds;
+    }
+
     private static void AddFittingCollider(GameObject go)
     {
-        Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
-        if (renderers.Length == 0)
-        {
-            go.AddComponent<BoxCollider>();
-            return;
-        }
-
-        Bounds b = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-        {
-            b.Encapsulate(renderers[i].bounds);
-        }
-
         BoxCollider box = go.AddComponent<BoxCollider>();
-        box.center = go.transform.InverseTransformPoint(b.center);
-        Vector3 s = go.transform.lossyScale;
-        box.size = new Vector3(
-            Mathf.Abs(s.x) > 1e-4f ? b.size.x / Mathf.Abs(s.x) : b.size.x,
-            Mathf.Abs(s.y) > 1e-4f ? b.size.y / Mathf.Abs(s.y) : b.size.y,
-            Mathf.Abs(s.z) > 1e-4f ? b.size.z / Mathf.Abs(s.z) : b.size.z
-        );
+        if (TryComputeLocalMeshBounds(go, out Bounds localBounds))
+        {
+            box.center = localBounds.center;
+            box.size = localBounds.size;
+        }
+        else
+        {
+            box.center = Vector3.zero;
+            box.size = Vector3.one;
+        }
         box.isTrigger = false;
         EditorUtility.SetDirty(box);
+        Debug.Log($"[Member2Setup] Fitted local BoxCollider on '{go.name}': center={box.center:F4}, size={box.size:F4}");
+    }
+
+    private static void AddFittingSphereCollider(GameObject go)
+    {
+        SphereCollider sphere = go.AddComponent<SphereCollider>();
+        if (TryComputeLocalMeshBounds(go, out Bounds localBounds))
+        {
+            sphere.center = localBounds.center;
+            sphere.radius = Mathf.Max(localBounds.extents.x, localBounds.extents.z);
+        }
+        else
+        {
+            sphere.center = Vector3.zero;
+            sphere.radius = 0.5f;
+        }
+        sphere.isTrigger = false;
+        EditorUtility.SetDirty(sphere);
+        Debug.Log($"[Member2Setup] Fitted local SphereCollider on '{go.name}': center={sphere.center:F4}, radius={sphere.radius:F4}");
+    }
+
+    private static void DestroyAllCollidersOnObject(GameObject go)
+    {
+        Collider[] cols = go.GetComponentsInChildren<Collider>(true);
+        foreach (Collider c in cols)
+        {
+            UnityEngine.Object.DestroyImmediate(c);
+        }
+    }
+
+    private static GameObject ConvertRectTransformToTransform(GameObject oldGo)
+    {
+        Transform oldTf = oldGo.transform;
+        Transform parent = oldTf.parent;
+        int siblingIndex = oldTf.GetSiblingIndex();
+        Vector3 worldPos = oldTf.position;
+        Quaternion worldRot = oldTf.rotation;
+        Vector3 localScale = oldTf.localScale;
+        string name = oldGo.name;
+        string tag = oldGo.tag;
+        int layer = oldGo.layer;
+        bool active = oldGo.activeSelf;
+
+        MeshFilter oldMf = oldGo.GetComponent<MeshFilter>();
+        Mesh sharedMesh = oldMf != null ? oldMf.sharedMesh : null;
+        MeshRenderer oldMr = oldGo.GetComponent<MeshRenderer>();
+        Material[] sharedMats = oldMr != null ? oldMr.sharedMaterials : null;
+        Collider oldCol = oldGo.GetComponent<Collider>();
+        ClassifiableObject oldCo = oldGo.GetComponent<ClassifiableObject>();
+        ObjectPropertyData oldData = oldCo != null ? oldCo.objectData : null;
+        Rigidbody oldRb = oldGo.GetComponent<Rigidbody>();
+
+        GameObject newGo = new GameObject(name);
+        newGo.tag = tag;
+        newGo.layer = layer;
+        newGo.transform.SetParent(parent, false);
+        newGo.transform.SetSiblingIndex(siblingIndex);
+        newGo.transform.SetPositionAndRotation(worldPos, worldRot);
+        newGo.transform.localScale = localScale;
+
+        if (sharedMesh != null)
+        {
+            MeshFilter newMf = newGo.AddComponent<MeshFilter>();
+            newMf.sharedMesh = sharedMesh;
+        }
+        if (sharedMats != null && sharedMats.Length > 0)
+        {
+            MeshRenderer newMr = newGo.AddComponent<MeshRenderer>();
+            newMr.sharedMaterials = sharedMats;
+        }
+        if (oldCol is SphereCollider sc)
+        {
+            SphereCollider nsc = newGo.AddComponent<SphereCollider>();
+            nsc.center = sc.center;
+            nsc.radius = sc.radius;
+            nsc.isTrigger = false;
+        }
+        else if (oldCol is BoxCollider bc)
+        {
+            BoxCollider nbc = newGo.AddComponent<BoxCollider>();
+            nbc.center = bc.center;
+            nbc.size = bc.size;
+            nbc.isTrigger = false;
+        }
+        else if (oldCol is CapsuleCollider cc)
+        {
+            CapsuleCollider ncc = newGo.AddComponent<CapsuleCollider>();
+            ncc.center = cc.center;
+            ncc.radius = cc.radius;
+            ncc.height = cc.height;
+            ncc.direction = cc.direction;
+            ncc.isTrigger = false;
+        }
+
+        if (oldRb != null)
+        {
+            Rigidbody nrb = newGo.AddComponent<Rigidbody>();
+            EditorUtility.CopySerialized(oldRb, nrb);
+        }
+
+        ClassifiableObject nco = newGo.AddComponent<ClassifiableObject>();
+        nco.objectData = oldData;
+
+        newGo.SetActive(active);
+        UnityEngine.Object.DestroyImmediate(oldGo);
+        EditorUtility.SetDirty(newGo);
+        Debug.Log($"[Member2Setup] Converted '{name}' from RectTransform to Transform at worldPos={worldPos}");
+        return newGo;
+    }
+
+    private static void EnsureBasketballDataAsset()
+    {
+        string assetPath = $"{DataFolder}/BasketballData.asset";
+        ObjectPropertyData data = AssetDatabase.LoadAssetAtPath<ObjectPropertyData>(assetPath);
+        if (data == null)
+        {
+            data = ScriptableObject.CreateInstance<ObjectPropertyData>();
+            data.objectId = "basketball";
+            data.displayName = "Basketball";
+            data.shape = ShapeCategory.Round;
+            data.material = MaterialCategory.None;
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Imported_Assets/FBX/basketball.fbx");
+            data.prefab = fbx;
+            AssetDatabase.CreateAsset(data, assetPath);
+            Debug.Log("[Member2Setup] Created " + assetPath);
+        }
+        else
+        {
+            data.objectId = "basketball";
+            data.displayName = "Basketball";
+            data.shape = ShapeCategory.Round;
+            data.material = MaterialCategory.None;
+            EditorUtility.SetDirty(data);
+        }
+    }
+
+    private static PhysicsMaterial GetOrCreateBinPhysicsMaterial()
+    {
+        PhysicsMaterial mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(BinPhysicsMaterialPath);
+        if (mat == null)
+        {
+            mat = new PhysicsMaterial("BinLowBounce")
+            {
+                bounciness = 0.05f,
+                dynamicFriction = 0.7f,
+                staticFriction = 0.8f,
+                frictionCombine = PhysicsMaterialCombine.Average,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
+            AssetDatabase.CreateAsset(mat, BinPhysicsMaterialPath);
+        }
+        else
+        {
+            mat.bounciness = 0.05f;
+            mat.dynamicFriction = 0.7f;
+            mat.staticFriction = 0.8f;
+            mat.frictionCombine = PhysicsMaterialCombine.Average;
+            mat.bounceCombine = PhysicsMaterialCombine.Minimum;
+            EditorUtility.SetDirty(mat);
+        }
+        return mat;
+    }
+
+    private static void SyncObjectPrefabs()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { PrefabFolder });
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            GameObject prefabRoot = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                bool isFastOrThin = prefabRoot.name == "MetalSpoon" || prefabRoot.name == "GlassMarble";
+                bool hasSolidCol = false;
+                foreach (Collider c in prefabRoot.GetComponentsInChildren<Collider>(true))
+                {
+                    if (!c.isTrigger && c.enabled) hasSolidCol = true;
+                }
+                if (!hasSolidCol)
+                {
+                    AddFittingCollider(prefabRoot);
+                }
+
+                Rigidbody rb = GetOrAdd<Rigidbody>(prefabRoot);
+                rb.useGravity = true;
+                rb.isKinematic = false;
+                rb.linearDamping = 2f;
+                rb.angularDamping = 5f;
+                rb.interpolation = RigidbodyInterpolation.Interpolate;
+                rb.collisionDetectionMode = isFastOrThin
+                    ? CollisionDetectionMode.ContinuousDynamic
+                    : CollisionDetectionMode.Continuous;
+                if (rb.mass <= 0f) rb.mass = 1f;
+
+                XRGrabInteractable grab = GetOrAdd<XRGrabInteractable>(prefabRoot);
+                grab.interactionLayers = InteractionLayerMask.GetMask("Default");
+                grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+                grab.throwOnDetach = true;
+                grab.throwVelocityScale = 0.6f;
+                grab.throwAngularVelocityScale = 1f;
+                grab.forceGravityOnDetach = false;
+                grab.useDynamicAttach = true;
+                grab.retainTransformParent = true;
+
+                PrefabUtility.SaveAsPrefabAsset(prefabRoot, path);
+                Debug.Log($"[Member2Setup] Synced prefab '{path}' (colDet={rb.collisionDetectionMode}, throwVel={grab.throwVelocityScale})");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefabRoot);
+            }
+        }
     }
 
     private static void FixCanvasLayout(Transform canvasTf)
@@ -927,6 +1271,7 @@ public static class Member2SceneSetup
         float wallThickness,
         float bottomThickness,
         Material wallMaterial,
+        PhysicsMaterial physicsMaterial,
         string labelText,
         Color labelColor,
         ClassificationProperty property,
@@ -981,7 +1326,8 @@ public static class Member2SceneSetup
         CreateSolidWall(binVisual.transform, "Bottom",
             new Vector3(0f, b * 0.5f, 0f),
             new Vector3(w, b, d),
-            wallMaterial);
+            wallMaterial,
+            physicsMaterial);
 
         float wallCenterY = b + (h - b) * 0.5f;
         float wallH = h - b;
@@ -989,44 +1335,55 @@ public static class Member2SceneSetup
         CreateSolidWall(binVisual.transform, "LeftWall",
             new Vector3(-w * 0.5f + t * 0.5f, wallCenterY, 0f),
             new Vector3(t, wallH, d),
-            wallMaterial);
+            wallMaterial,
+            physicsMaterial);
 
         CreateSolidWall(binVisual.transform, "RightWall",
             new Vector3(w * 0.5f - t * 0.5f, wallCenterY, 0f),
             new Vector3(t, wallH, d),
-            wallMaterial);
+            wallMaterial,
+            physicsMaterial);
 
         float innerW = w - t * 2f;
 
         CreateSolidWall(binVisual.transform, "FrontWall",
             new Vector3(0f, wallCenterY, -d * 0.5f + t * 0.5f),
             new Vector3(innerW, wallH, t),
-            wallMaterial);
+            wallMaterial,
+            physicsMaterial);
 
         CreateSolidWall(binVisual.transform, "BackWall",
             new Vector3(0f, wallCenterY, d * 0.5f - t * 0.5f),
             new Vector3(innerW, wallH, t),
-            wallMaterial);
+            wallMaterial,
+            physicsMaterial);
 
-        // 2. DropTrigger (separate child trigger volume strictly inside the container cavity)
+        // 2. DropTrigger (separate child trigger volume strictly inside the container cavity, below the rim)
         GameObject dropTrigger = new GameObject("DropTrigger");
         dropTrigger.transform.SetParent(zoneGo.transform, false);
         dropTrigger.transform.localPosition = Vector3.zero;
+        dropTrigger.transform.localRotation = Quaternion.identity;
+        dropTrigger.transform.localScale = Vector3.one;
         dropTrigger.layer = 0;
 
         float innerD = d - t * 2f;
-        float triggerH = h + 0.08f; // rises slightly above rim to catch dropped items cleanly
+        float innerH = h - b;
+        float triggerH = innerH - 0.02f; // 0.21m high inside [0.03, 0.24], strictly below 0.26m rim
         BoxCollider triggerCol = dropTrigger.AddComponent<BoxCollider>();
         triggerCol.isTrigger = true;
         triggerCol.center = new Vector3(0f, b + triggerH * 0.5f, 0f);
-        triggerCol.size = new Vector3(innerW - 0.01f, triggerH, innerD - 0.01f);
+        triggerCol.size = new Vector3(innerW - 0.04f, triggerH, innerD - 0.04f);
         EditorUtility.SetDirty(triggerCol);
 
         ObjectDropChecker checker = dropTrigger.AddComponent<ObjectDropChecker>();
         checker.classificationZone = zone;
+        checker.triggerCollider = triggerCol;
         checker.feedbackController = feedbackController;
         checker.propertyController = propertyController;
         checker.lessonFlowController = lessonFlowController;
+        checker.maxLinearSpeed = 0.10f;
+        checker.maxAngularSpeed = 0.25f;
+        checker.requiredSettleTime = 0.35f;
         EditorUtility.SetDirty(checker);
 
         // 3. Readable Label (upright sign plaque above back lip + crisp badge on front outer wall facing player -Z)
@@ -1034,7 +1391,7 @@ public static class Member2SceneSetup
         CreateWorldLabel(zoneGo.transform, "FrontLabel", labelText, new Vector3(0f, b + wallH * 0.5f, -d * 0.5f - 0.008f), new Vector2(w - 0.06f, 0.16f), 1.05f, labelColor, false);
     }
 
-    private static void CreateSolidWall(Transform parent, string name, Vector3 localPos, Vector3 localScale, Material mat)
+    private static void CreateSolidWall(Transform parent, string name, Vector3 localPos, Vector3 localScale, Material mat, PhysicsMaterial physicsMat)
     {
         GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
         wall.name = name;
@@ -1046,6 +1403,7 @@ public static class Member2SceneSetup
 
         BoxCollider col = wall.GetComponent<BoxCollider>();
         col.isTrigger = false;
+        col.sharedMaterial = physicsMat;
 
         MeshRenderer mr = wall.GetComponent<MeshRenderer>();
         mr.sharedMaterial = mat;
