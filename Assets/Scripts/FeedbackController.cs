@@ -6,12 +6,15 @@ public class FeedbackController : MonoBehaviour
     [Header("Feedback Message Objects")]
     public GameObject correctMessage;
     public GameObject tryAgainMessage;
+    public GameObject incompleteMessage;
 
     [Header("Display Settings")]
     [Min(0.1f)]
     public float displayDuration = 2.5f;
 
     private Coroutine hideCoroutine;
+
+    public bool IsShowingIncomplete => incompleteMessage != null && incompleteMessage.activeSelf;
 
     private void Awake()
     {
@@ -33,6 +36,19 @@ public class FeedbackController : MonoBehaviour
         ShowOnly(tryAgainMessage);
     }
 
+    public void ShowIncomplete()
+    {
+        ShowOnly(incompleteMessage);
+    }
+
+    public void ClearIncomplete()
+    {
+        if (IsShowingIncomplete)
+        {
+            ClearFeedback();
+        }
+    }
+
     public void ClearFeedback()
     {
         StopHideCoroutine();
@@ -45,6 +61,11 @@ public class FeedbackController : MonoBehaviour
         if (tryAgainMessage != null)
         {
             tryAgainMessage.SetActive(false);
+        }
+
+        if (incompleteMessage != null)
+        {
+            incompleteMessage.SetActive(false);
         }
     }
 

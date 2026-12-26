@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class ClassifiableObject : MonoBehaviour
@@ -13,8 +15,23 @@ public class ClassifiableObject : MonoBehaviour
 
     private Rigidbody cachedRigidbody;
     private XRGrabInteractable cachedGrabInteractable;
+    private Collider[] cachedSolidColliders;
 
+    public bool IsPlacedCorrectly { get; private set; }
     public bool IsCurrentlyGrabbed => cachedGrabInteractable != null && cachedGrabInteractable.isSelected;
+
+    public Rigidbody CachedRigidbody
+    {
+        get
+        {
+            if (cachedRigidbody == null)
+            {
+                cachedRigidbody = GetComponent<Rigidbody>();
+            }
+            return cachedRigidbody;
+        }
+    }
+
     public XRGrabInteractable GrabInteractable
     {
         get
@@ -31,7 +48,93 @@ public class ClassifiableObject : MonoBehaviour
     {
         cachedRigidbody = GetComponent<Rigidbody>();
         cachedGrabInteractable = GetComponent<XRGrabInteractable>();
+        RefreshSolidColliderCache();
         CaptureInitialPose();
+    }
+
+    private void OnEnable()
+    {
+        XRGrabInteractable grab = GrabInteractable;
+        if (grab != null)
+        {
+            grab.selectEntered.AddListener(OnSelectEntered);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (cachedGrabInteractable != null)
+        {
+            cachedGrabInteractable.selectEntered.RemoveListener(OnSelectEntered);
+        }
+    }
+
+    private void OnSelectEntered(SelectEnterEventArgs args)
+    {
+        ClearPlacedState();
+    }
+
+    public void RefreshSolidColliderCache()
+    {
+        Collider[] allCols = GetComponentsInChildren<Collider>(true);
+        var solids = new List<Collider>(allCols.Length);
+        foreach (Collider col in allCols)
+        {
+            if (col != null && !col.isTrigger)
+            {
+                solids.Add(col);
+            }
+        }
+        cachedSolidColliders = solids.ToArray();
+    }
+
+    public bool TryGetSolidBounds(out Bounds worldBounds)
+    {
+        if (cachedSolidColliders == null || cachedSolidColliders.Length == 0)
+        {
+            RefreshSolidColliderCache();
+        }
+
+        bool found = false;
+        worldBounds = default;
+
+        foreach (Collider col in cachedSolidColliders)
+        {
+            if (col == null || !col.enabled || !col.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            if (!found)
+            {
+                worldBounds = col.bounds;
+                found = true;
+            }
+            else
+            {
+                worldBounds.Encapsulate(col.bounds);
+            }
+        }
+
+        return found;
+    }
+
+    public void MarkPlacedCorrectly()
+    {
+        IsPlacedCorrectly = true;
+
+        Rigidbody rb = CachedRigidbody;
+        if (rb != null && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.Sleep();
+        }
+    }
+
+    public void ClearPlacedState()
+    {
+        IsPlacedCorrectly = false;
     }
 
     public void CaptureInitialPose()
@@ -65,16 +168,13 @@ public class ClassifiableObject : MonoBehaviour
         }
 
         CancelActiveGrab();
+        ClearPlacedState();
 
-        if (cachedRigidbody == null)
+        Rigidbody rb = CachedRigidbody;
+        if (rb != null && !rb.isKinematic)
         {
-            cachedRigidbody = GetComponent<Rigidbody>();
-        }
-
-        if (cachedRigidbody != null && !cachedRigidbody.isKinematic)
-        {
-            cachedRigidbody.linearVelocity = Vector3.zero;
-            cachedRigidbody.angularVelocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
         }
 
         if (transform.parent != initialParent)
@@ -84,15 +184,16 @@ public class ClassifiableObject : MonoBehaviour
 
         transform.SetPositionAndRotation(initialPosition, initialRotation);
 
-        if (cachedRigidbody != null)
+        if (rb != null)
         {
-            cachedRigidbody.position = initialPosition;
-            cachedRigidbody.rotation = initialRotation;
-            if (!cachedRigidbody.isKinematic)
+            rb.position = initialPosition;
+            rb.rotation = initialRotation;
+            if (!rb.isKinematic)
             {
-                cachedRigidbody.linearVelocity = Vector3.zero;
-                cachedRigidbody.angularVelocity = Vector3.zero;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
             }
+            rb.WakeUp();
         }
 
         Physics.SyncTransforms();
@@ -123,4 +224,3 @@ public class ClassifiableObject : MonoBehaviour
         }
     }
 }
-
