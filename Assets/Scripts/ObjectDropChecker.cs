@@ -17,9 +17,20 @@ public class ObjectDropChecker : MonoBehaviour
     [Min(0.05f)]
     public float recheckCooldown = 0.35f;
 
+    [Header("Settle Validation")]
+    [Min(0f)]
+    public float settleDelay = 0.2f;
+
+    [Min(0.1f)]
+    public float maxSettleWait = 1.5f;
+
+    [Min(0.01f)]
+    public float maxSettleSpeed = 0.5f;
+
     private readonly Dictionary<ClassifiableObject, int> colliderCounts = new Dictionary<ClassifiableObject, int>();
     private readonly Dictionary<ClassifiableObject, bool> evaluatedWhileInside = new Dictionary<ClassifiableObject, bool>();
     private readonly Dictionary<ClassifiableObject, float> lastEvaluationTime = new Dictionary<ClassifiableObject, float>();
+    private readonly Dictionary<ClassifiableObject, Coroutine> pendingEvaluations = new Dictionary<ClassifiableObject, Coroutine>();
     private readonly HashSet<ClassifiableObject> subscribedObjects = new HashSet<ClassifiableObject>();
 
     private bool isSuppressingChecks;
@@ -37,6 +48,16 @@ public class ObjectDropChecker : MonoBehaviour
     public void ResetZoneTracking()
     {
         isSuppressingChecks = true;
+
+        var pendingCopy = new List<Coroutine>(pendingEvaluations.Values);
+        foreach (Coroutine c in pendingCopy)
+        {
+            if (c != null)
+            {
+                StopCoroutine(c);
+            }
+        }
+        pendingEvaluations.Clear();
 
         var copy = new List<ClassifiableObject>(subscribedObjects);
         foreach (ClassifiableObject obj in copy)
@@ -76,11 +97,11 @@ public class ObjectDropChecker : MonoBehaviour
         evaluatedWhileInside[classifiableObject] = false;
         SubscribeToObject(classifiableObject);
 
-        // Only evaluate immediately on entry if the object is already released (dropped/tossed into bin).
+        // Only evaluate after the object settles inside if it is already released.
         // If the learner is still holding it while passing through, wait for selectExited.
         if (!classifiableObject.IsCurrentlyGrabbed)
         {
-            TryEvaluateObjectInside(classifiableObject);
+            ScheduleSettleEvaluation(classifiableObject);
         }
     }
 
@@ -110,6 +131,7 @@ public class ObjectDropChecker : MonoBehaviour
             return;
         }
 
+        CancelPendingEvaluation(classifiableObject);
         colliderCounts.Remove(classifiableObject);
         evaluatedWhileInside.Remove(classifiableObject);
         UnsubscribeFromObject(classifiableObject);
@@ -159,6 +181,7 @@ public class ObjectDropChecker : MonoBehaviour
         if (obj != null && colliderCounts.ContainsKey(obj))
         {
             // Allow re-scoring when the learner picks up and releases an object again.
+            CancelPendingEvaluation(obj);
             evaluatedWhileInside[obj] = false;
         }
     }
@@ -176,8 +199,70 @@ public class ObjectDropChecker : MonoBehaviour
             return;
         }
 
-        // Object was released while inside this container.
-        TryEvaluateObjectInside(obj);
+        // Object was released while inside this container; wait briefly for it to settle.
+        ScheduleSettleEvaluation(obj);
+    }
+
+    private void ScheduleSettleEvaluation(ClassifiableObject obj)
+    {
+        if (obj == null || isSuppressingChecks)
+        {
+            return;
+        }
+
+        if (settleDelay <= 0f || !isActiveAndEnabled)
+        {
+            TryEvaluateObjectInside(obj);
+            return;
+        }
+
+        CancelPendingEvaluation(obj);
+        pendingEvaluations[obj] = StartCoroutine(WaitForSettleAndEvaluate(obj));
+    }
+
+    private void CancelPendingEvaluation(ClassifiableObject obj)
+    {
+        if (obj == null)
+        {
+            return;
+        }
+
+        Coroutine existing;
+        if (pendingEvaluations.TryGetValue(obj, out existing))
+        {
+            if (existing != null)
+            {
+                StopCoroutine(existing);
+            }
+            pendingEvaluations.Remove(obj);
+        }
+    }
+
+    private System.Collections.IEnumerator WaitForSettleAndEvaluate(ClassifiableObject obj)
+    {
+        float startTime = Time.time;
+        float calmTime = 0f;
+        Rigidbody rb = obj != null ? obj.GetComponent<Rigidbody>() : null;
+
+        while (obj != null && !isSuppressingChecks && colliderCounts.ContainsKey(obj) && !obj.IsCurrentlyGrabbed)
+        {
+            bool isCalm = rb == null || rb.isKinematic || rb.linearVelocity.magnitude <= maxSettleSpeed;
+            calmTime = isCalm ? calmTime + Time.deltaTime : 0f;
+
+            if (calmTime >= settleDelay || (Time.time - startTime) >= maxSettleWait)
+            {
+                pendingEvaluations.Remove(obj);
+                TryEvaluateObjectInside(obj);
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        if (obj != null)
+        {
+            pendingEvaluations.Remove(obj);
+        }
     }
 
     private void TryEvaluateObjectInside(ClassifiableObject obj)
