@@ -3596,6 +3596,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+      - m_Target: {fileID: 1853240387}
+        m_TargetAssemblyTypeName: LessonVideoController, Assembly-CSharp
+        m_MethodName: StopLesson
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &393315616
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12755,6 +12767,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+      - m_Target: {fileID: 1853240387}
+        m_TargetAssemblyTypeName: LessonVideoController, Assembly-CSharp
+        m_MethodName: ReplayLesson
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1429589761
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15524,6 +15548,8 @@ GameObject:
   - component: {fileID: 1853240384}
   - component: {fileID: 1853240383}
   - component: {fileID: 1853240382}
+  - component: {fileID: 1853240386}
+  - component: {fileID: 1853240387}
   m_Layer: 0
   m_Name: TeacherVideoSurface
   m_TagString: Untagged
@@ -15625,6 +15651,70 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1801707496}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!328 &1853240386
+VideoPlayer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1853240381}
+  m_Enabled: 1
+  m_VideoClip: {fileID: 32900000, guid: 813150e6068225a41bea6771415fa7be, type: 3}
+  m_TargetCameraAlpha: 1
+  m_TargetCamera3DLayout: 0
+  m_TargetCamera: {fileID: 0}
+  m_TargetTexture: {fileID: 8400000, guid: 8e64a0a9ba9d77f4c850ce7d7567ed7f, type: 2}
+  m_TimeReference: 0
+  m_TargetMaterialRenderer: {fileID: 0}
+  m_TargetMaterialProperty: <noninit>
+  m_RenderMode: 2
+  m_AspectRatio: 2
+  m_DataSource: 0
+  m_TimeUpdateMode: 2
+  m_PlaybackSpeed: 1
+  m_AudioOutputMode: 2
+  m_TargetAudioSources:
+  - {fileID: 0}
+  m_DirectAudioVolumes:
+  - 1
+  m_Url: 
+  m_EnabledAudioTracks: 01o
+  m_DirectAudioMutes: 00o
+  m_ControlledAudioTrackCount: 1
+  m_PlayOnAwake: 0
+  m_SkipOnDrop: 1
+  m_Looping: 0
+  m_WaitForFirstFrame: 1
+  m_FrameReadyEventEnabled: 0
+  m_VideoShaders: []
+--- !u!114 &1853240387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1853240381}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8751bd56779656c46a38de2ccd266ffe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LessonVideoController
+  videoPlayer: {fileID: 1853240386}
+  onLessonVideoFinished:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2092805325}
+        m_TargetAssemblyTypeName: LessonFlowController, Assembly-CSharp
+        m_MethodName: StartActivity
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &1870422194
 GameObject:
   m_ObjectHideFlags: 0
@@ -16916,13 +17006,13 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 2092805325}
-        m_TargetAssemblyTypeName: LessonFlowController, Assembly-CSharp
-        m_MethodName: StartActivity
+      - m_Target: {fileID: 1853240387}
+        m_TargetAssemblyTypeName: LessonVideoController, Assembly-CSharp
+        m_MethodName: PlayLesson
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
           m_StringArgument: 
@@ -17065,7 +17155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LessonFlowController
   propertyController: {fileID: 2092805326}
   feedbackController: {fileID: 543138403}
-  startActivityOnLoad: 1
+  startActivityOnLoad: 0
   currentStage: 1
   isActivityRunning: 0
 --- !u!114 &2092805326
