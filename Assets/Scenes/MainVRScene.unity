@@ -4785,6 +4785,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d23e7656558b1804fbe21013ccba152e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 489509391}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d23e7656558b1804fbe21013ccba152e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 489509394}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d23e7656558b1804fbe21013ccba152e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 489509395}
   m_SourcePrefab: {fileID: 100100000, guid: d23e7656558b1804fbe21013ccba152e, type: 3}
 --- !u!1 &489509389 stripped
 GameObject:
@@ -4809,7 +4815,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable
   m_InteractionManager: {fileID: 0}
-  m_Colliders: []
+  m_Colliders:
+  - {fileID: 489509394}
   m_InteractionLayers:
     m_Bits: 1
   m_DistanceCalculationMode: 1
@@ -4872,7 +4879,7 @@ MonoBehaviour:
   m_ParentInteractableObject: {fileID: 0}
   m_AttachTransform: {fileID: 0}
   m_SecondaryAttachTransform: {fileID: 0}
-  m_UseDynamicAttach: 0
+  m_UseDynamicAttach: 1
   m_MatchAttachPosition: 1
   m_MatchAttachRotation: 1
   m_SnapToColliderVolume: 1
@@ -4896,7 +4903,7 @@ MonoBehaviour:
   m_SmoothScale: 0
   m_SmoothScaleAmount: 8
   m_TightenScale: 0.1
-  m_ThrowOnDetach: 0
+  m_ThrowOnDetach: 1
   m_ThrowSmoothingDuration: 0.25
   m_ThrowSmoothingCurve:
     serializedVersion: 2
@@ -4915,7 +4922,7 @@ MonoBehaviour:
     m_RotationOrder: 4
   m_ThrowVelocityScale: 1.5
   m_ThrowAngularVelocityScale: 1
-  m_ForceGravityOnDetach: 1
+  m_ForceGravityOnDetach: 0
   m_UnparentTransformOnGrab: 1
   m_RetainTransformParent: 1
   m_StartingSingleGrabTransformers: []
@@ -4935,8 +4942,8 @@ Rigidbody:
   m_GameObject: {fileID: 489509389}
   serializedVersion: 5
   m_Mass: 1
-  m_LinearDamping: 2
-  m_AngularDamping: 5
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -4948,16 +4955,50 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 0
+  m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 1
+  m_CollisionDetection: 2
 --- !u!4 &489509393 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d23e7656558b1804fbe21013ccba152e, type: 3}
   m_PrefabInstance: {fileID: 489509388}
   m_PrefabAsset: {fileID: 0}
+--- !u!135 &489509394
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489509389}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.13581151
+  m_Center: {x: 0, y: 0.12, z: -0.015811503}
+--- !u!114 &489509395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489509389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7178e130c1bc67458a302b00aac55e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClassifiableObject
+  objectData: {fileID: 11400000, guid: 90d7b697f04fec24c803865fbdce97cc, type: 2}
 --- !u!1001 &496676188
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4968,15 +5009,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: a94c7c6c3bc830e47bfb6e26b11eb4c2, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.5
+      value: 2.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a94c7c6c3bc830e47bfb6e26b11eb4c2, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.5
+      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a94c7c6c3bc830e47bfb6e26b11eb4c2, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.5
+      value: 1.9
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a94c7c6c3bc830e47bfb6e26b11eb4c2, type: 3}
       propertyPath: m_LocalPosition.x
@@ -17094,6 +17135,7 @@ MonoBehaviour:
   - {fileID: 897694044}
   - {fileID: 1987060742}
   - {fileID: 1459888163}
+  - {fileID: 489509395}
   instructionText: {fileID: 1316302964}
   feedbackController: {fileID: 543138403}
   shapeInstruction: 'Shape Sorting:
