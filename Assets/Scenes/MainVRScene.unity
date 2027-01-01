@@ -2315,6 +2315,90 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 208494849}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &216596764
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 216596766}
+  - component: {fileID: 216596765}
+  m_Layer: 0
+  m_Name: VideoObjectHighlightManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &216596765
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 216596764}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3712e6dfd3b31084d9ce5b32d290c120, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VideoObjectHighlightManager
+  videoPlayer: {fileID: 1853240386}
+  cues:
+  - targetObject: {fileID: 382451653}
+    startTime: 75
+    endTime: 78
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  - targetObject: {fileID: 784727406}
+    startTime: 78
+    endTime: 81
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  - targetObject: {fileID: 206427470}
+    startTime: 81
+    endTime: 84
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  - targetObject: {fileID: 892399787}
+    startTime: 87
+    endTime: 89
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  - targetObject: {fileID: 887206802}
+    startTime: 89
+    endTime: 92
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  - targetObject: {fileID: 232097347}
+    startTime: 113
+    endTime: 116
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  - targetObject: {fileID: 1538456931}
+    startTime: 167
+    endTime: 170
+    hoverHeight: 2
+    glowColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  hoverSpeed: 3
+  transitionSpeed: 6
+  glowIntensity: 2
+--- !u!4 &216596766
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 216596764}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1, y: 1.25817, z: -4.35934}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &220384605
 GameObject:
   m_ObjectHideFlags: 0
@@ -9599,6 +9683,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClassifiableObject
   objectData: {fileID: 11400000, guid: d28decc954a9fc04a969e126251f1a06, type: 2}
+--- !u!1 &892399787 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: a94c7c6c3bc830e47bfb6e26b11eb4c2, type: 3}
+  m_PrefabInstance: {fileID: 1505081769}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &897186811
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19954,3 +20043,4 @@ SceneRoots:
   - {fileID: 274694315}
   - {fileID: 1397218853}
   - {fileID: 1801707496}
+  - {fileID: 216596766}
